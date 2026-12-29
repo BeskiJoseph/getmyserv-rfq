@@ -1,0 +1,74 @@
+name: Quality gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rfq
+          POSTGRES_PASSWORD: rfq_ci
+          POSTGRES_DB: rfq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rfq -d rfq_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rfq:rfq_ci@127.0.0.1:5432/rfq_browser_test?schema=public
+      TEST_DATABASE_URL: postgresql://rfq:rfq_ci@127.0.0.1:5432/rfq_test?schema=public
+      API_PORT: "4000"
+      WEB_ORIGIN: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:4000/api/v1
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+      PLAYWRIGHT_MANAGE_SERVERS: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check dependency consistency and security
+        run: |
+          npm ls --all
+          npm audit --audit-level=high
+      - name: Prepare isolated browser database
+        run: |
+          docker exec "${{ job.services.postgres.id }}" psql -U rfq -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE rfq_browser_test'
+          npm run db:setup
+      - name: Static quality checks
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+      - name: API integration tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser end-to-end tests
+        run: npm run test:browser
+      - name: Upload browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-evidence
+          path: apps/web/test-results/
+          if-no-files-found: ignore

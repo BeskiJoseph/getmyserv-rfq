@@ -4,7 +4,7 @@ A small Request for Quotation (RFQ) assessment application built with Next.js, T
 
 ## Development status
 
-Phase 3: the workspace, relational database, request API and responsive marketplace UI are implemented. See [AGENTS.md](AGENTS.md) for the locked scope and engineering rules.
+The workspace, relational database, request API and responsive marketplace UI are implemented. The quality workflow checks the application against real PostgreSQL and Chromium. See [AGENTS.md](AGENTS.md) for the locked scope and engineering rules.
 
 ## Features
 
@@ -141,7 +141,23 @@ The suite exercises real API calls and creates a fictional request. It does not 
 
 **Verified browser results:** 6 passed, 0 failed on Chromium, against a fresh PostgreSQL 17.12 sample database and the optimized Next.js build. Coverage includes request details and focus restoration, combined filtering and layouts, invalid mobile inputs, creation and reload persistence, form reset, budget-range validation, pagination, error/retry and empty states, and horizontal overflow at 320, 375, 768, 1024, 1440 and 1920 pixels. Total: **38 automated tests passed** (32 integration + 6 browser). Formatting, lint, strict TypeScript and production builds passed. Cross-browser testing outside Chromium was not performed.
 
-Dependency review: compatible NestJS, Swagger and Zod updates reduced the production dependency audit from 14 findings to 4 high-severity findings, all associated with the pinned Prisma CLI configuration dependency chain. The audit recommends a major Prisma upgrade, which has not been attempted in this phase. A repeat audit after Phase 3 confirms the same four findings and no new production dependency findings. This remains a security review/release blocker; it is not a clean security audit.
+## Quality gates and dependency security
+
+The [GitHub Actions quality workflow](.github/workflows/quality.yml) installs locked dependencies, checks dependency consistency and high/critical advisories, prepares two isolated PostgreSQL databases, runs formatting/lint/type checks, executes the API integration suite, builds both applications and runs the Chromium browser suite. Failed browser traces and screenshots are retained as workflow artifacts.
+
+For automated browser startup, first set the loopback API/web environment variables described above, point `DATABASE_URL` at a fresh local PostgreSQL database ending in `_test`, and seed and build the application. Then run:
+
+```bash
+npm run db:setup
+npm run build
+PLAYWRIGHT_MANAGE_SERVERS=1 npm run test:browser
+```
+
+In PowerShell, set `$env:PLAYWRIGHT_MANAGE_SERVERS = "1"` before running the test command. This mode starts and stops the built API and web app using Playwright. It refuses a non-local database or non-loopback app URLs.
+
+After the dependency updates, a clean `npm ci`, `npm ls --all`, initial migration and seed, formatting, lint, strict type-check, production build, 32 API integration tests and 6 managed-browser tests all passed locally on Node.js 24 and PostgreSQL 17.12. The managed test configuration also rejected a non-local database URL. The GitHub-hosted workflow and Docker Compose require separate verification.
+
+The full `npm audit` reported zero known vulnerabilities on December 29, 2026. The Prisma CLI configuration dependency chain was remediated with targeted overrides for `deepmerge-ts` (8.0.0) and `effect` (3.22.1), keeping Prisma 6.19.3 and the database schema unchanged. The development tools and form resolver were also updated to compatible versions. The override is intentionally limited to Prisma's pinned configuration package; review/remove it when upgrading Prisma. Audit results are time-dependent and do not constitute a comprehensive security assessment.
 
 ## Limitations and AI disclosure
 

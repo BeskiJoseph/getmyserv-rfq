@@ -10,7 +10,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
-    "@hookform/resolvers": "7.1.0",
+    "@hookform/resolvers": "5.2.2",
     "@radix-ui/react-dialog": "1.1.15",
     "@rfq/shared": "*",
     "@tanstack/react-query": "5.109.0",
