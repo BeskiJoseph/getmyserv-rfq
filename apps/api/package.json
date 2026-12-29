@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.seed.json",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "dev": "npm run build && concurrently -k \"tsc -w -p tsconfig.json\" \"node --watch --env-file-if-exists=../../.env dist/main.js\""
   },
@@ -12,11 +12,14 @@
     "@nestjs/common": "11.1.9",
     "@nestjs/core": "11.1.9",
     "@nestjs/platform-express": "11.1.9",
+    "@prisma/client": "6.19.3",
     "@rfq/shared": "*",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
-    "@types/node": "22.19.1"
+    "@types/node": "22.19.1",
+    "prisma": "6.19.3",
+    "tsx": "4.21.0"
   }
 }

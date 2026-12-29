@@ -19,3 +19,6 @@ export const CITIES = [
   "Umm Al Quwain",
   "Al Ain",
 ] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+export type City = (typeof CITIES)[number];
