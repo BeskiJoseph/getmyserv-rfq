@@ -164,3 +164,7 @@ vite.config.ts.timestamp-*
 **/.next/
 **/*.tsbuildinfo
 **/next-env.d.ts
+
+# Playwright runtime output
+**/test-results/
+**/playwright-report/

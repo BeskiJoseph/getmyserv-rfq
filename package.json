@@ -21,7 +21,8 @@
     "db:seed": "npm run build -w @rfq/shared && node --env-file-if-exists=.env --import tsx apps/api/prisma/seed.ts",
     "db:setup": "npm run db:generate && npm run db:migrate && npm run db:seed",
     "db:test:migrate": "node --env-file-if-exists=.env --import tsx apps/api/test/migrate-test-db.ts",
-    "test": "npm run build -w @rfq/shared && npm run db:generate && npm run db:test:migrate && node --env-file-if-exists=.env node_modules/jest/bin/jest.js --config apps/api/jest.config.cjs --runInBand"
+    "test": "npm run build -w @rfq/shared && npm run db:generate && npm run db:test:migrate && node --env-file-if-exists=.env node_modules/jest/bin/jest.js --config apps/api/jest.config.cjs --runInBand",
+    "test:browser": "npm run test:browser -w @rfq/web"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",
