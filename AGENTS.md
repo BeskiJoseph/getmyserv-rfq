@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **V2 branch:** Follow [docs/V2-PLAN.md](docs/V2-PLAN.md) for the explicitly approved marketplace scope. General engineering, validation, test and delivery rules below remain mandatory. Where this document describes the original assessment-only restrictions, the V2 plan supersedes those restrictions on this branch only. Keep `main` unchanged, do not deploy or merge without approval, and never present an unfinished V2 as secure.
+
 ## 1. Mission and scope
 
 Build GetMyServ's Junior Full Stack Developer RFQ assessment as a small, production-quality, sample-data application. Target the published rubric: features 30, API/database 25, code quality 20, tests 15, design/README 10. The expected work budget is about four hours; prioritize the requirements before enhancements. Never claim a guaranteed score.
@@ -8,7 +10,7 @@ Build GetMyServ's Junior Full Stack Developer RFQ assessment as a small, product
 - Next.js + TypeScript page with a request list and creation form.
 - Required fields: title, category, budget (AED), city.
 - NestJS REST API with creation, listing and category filtering.
-- PostgreSQL + Prisma; two domain tables: requests and quotes, with a one-to-many foreign key relationship.
+- PostgreSQL + Prisma; the baseline two domain tables (requests and quotes) remain linked by a one-to-many foreign key relationship. V2 adds the four approved domain tables.
 - Display real quotation counts from the database; new requests start at zero.
 - Clear field-level errors and responsive mobile UI.
 - At least three meaningful automated tests.
@@ -18,7 +20,7 @@ Build GetMyServ's Junior Full Stack Developer RFQ assessment as a small, product
 Optional description, keyword search, combined category/city/budget filters, sorting, bounded pagination, request details, shareable URLs, local-storage favorites and recently viewed requests, grid/list view, database-derived statistics. Drop enhancements before compromising core quality or tests.
 
 ### Out of scope
-Authentication, signup, authorization for private ownership, admin, real payments, real customer data, file uploads, messaging, quote submission/acceptance and full marketplace workflows. Seed sample quotes; this is not an authenticated commercial marketplace. Do not add additional domain tables without explicit approval.
+Admin, payments, real customer data, file uploads, messaging, quote acceptance, external services and real deployment. V2 authentication, ownership, quote submission, favorites, sessions and notifications are explicitly approved. Do not add other domain tables without explicit approval.
 
 ## 2. Stack and architecture
 
@@ -44,14 +46,14 @@ Organize by feature. Keep controllers thin, services responsible for business lo
 - HTTP client and error normalization: one web API client; feature query hooks reuse it.
 - Query keys: centralized per feature; invalidate relevant lists/statistics after creation.
 - Currency formatting, pagination and other repeated conversions: focused reusable utilities.
-- Favorites: one hook/storage module handling SSR and invalid stored data.
+- Favorites: a centralized authenticated API feature and query hook; never store authenticated favorites as authoritative local storage.
 - UI: reusable inputs, buttons, dialogs, cards, error/empty/loading components and design tokens.
 - API configuration: one validated environment configuration module.
 - API error handling: one global exception filter with consistent status/code and field errors.
 - Logging/security middleware: centralized bootstrap/configuration, never repetitive endpoint logic.
 - Database connection: one injected PrismaService per API process; manage lifecycle centrally.
 - Database queries: reusable filtering/sorting/select/count helpers in the request feature; add a repository only if it meaningfully reduces duplication.
-- If authentication is explicitly approved in a future version, implement centralized guards, decorators and ownership policies, not copied checks. No auth scaffolding is needed now.
+- Authentication: implement centralized guards, decorators, session service, CSRF validation and ownership policies, not copied checks. Protect all V2 mutations before release.
 
 ## 4. Database rules
 
@@ -74,7 +76,7 @@ Required: POST /api/v1/requests (201), GET /api/v1/requests (200), GET /api/v1/r
 - Use consistent JSON errors with statusCode, code, message and optional field errors. Map known database errors; do not expose stack traces.
 - Configure Helmet, explicit permitted CORS origins, rate limiting, payload limits and validated environment variables.
 - Log useful request/error context without credentials or sensitive information.
-- The sample request-creation endpoint is intentionally public. Document that a real marketplace would need authentication, authorization, abuse controls and privacy review. Do not represent it as production-ready for real data.
+- The original assessment request-creation endpoint is public. In V2 it must require authentication and assign ownership server-side. Until the security phase is complete, treat the branch as an intermediate checkpoint, not deployable or production-ready for real data.
 - Do not publish secrets, personal details, CVs or employer correspondence in the public repository.
 
 ## 6. UI rules

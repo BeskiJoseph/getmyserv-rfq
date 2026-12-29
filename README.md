@@ -1,8 +1,10 @@
-# GetMyServ RFQ
+# GetMyServ RFQ — Marketplace V2
 
 A small Request for Quotation (RFQ) assessment application built with Next.js, TypeScript, NestJS, PostgreSQL and Prisma.
 
 ## Development status
+
+**V2 branch — foundation only.** The existing assessment is preserved on `main`. See [the approved V2 plan](docs/V2-PLAN.md). V2 authentication, protected mutations and new marketplace workflows are planned, not yet implemented. Do not deploy this intermediate checkpoint. V2 foundation verification: 43 backend/database tests passed (32 original + 11 new), and the populated V1 migration and repeated seed rehearsal passed on PostgreSQL 17.12. The browser suite is unchanged and was not rerun locally for this schema-only checkpoint.
 
 The workspace, relational database, request API and responsive marketplace UI are implemented. The quality workflow checks the application against real PostgreSQL and Chromium. See [AGENTS.md](AGENTS.md) for the locked scope and engineering rules.
 
@@ -56,6 +58,25 @@ erDiagram
     }
 ```
 
+### V2 relational foundation
+
+```mermaid
+erDiagram
+    USERS o|--o{ REQUESTS : owns
+    USERS o|--o{ QUOTES : submits
+    REQUESTS ||--o{ QUOTES : receives
+    USERS ||--o{ FAVORITES : saves
+    REQUESTS ||--o{ FAVORITES : saved_in
+    USERS ||--o{ SESSIONS : authenticates
+    USERS ||--o{ NOTIFICATIONS : receives
+    QUOTES ||--o{ NOTIFICATIONS : triggers
+```
+
+Legacy ownerless requests and providerless quotations remain valid historical
+records. The V2 seed uses disabled fictional accounts and updates ownership
+only for known sample IDs with no owner. Account credentials and session tokens
+are never included in the public request contract.
+
 ## Local development
 
 Requirements: Node.js 22 or later, npm, and Docker Compose (or an existing local PostgreSQL 17 instance).
@@ -81,7 +102,7 @@ npm run format:check
 npm run build
 ```
 
-The database contains two domain tables, requests and quotes, linked by a foreign key. Seed data is fictional and repeatable; the seed does not delete user-created rows.
+The original assessment uses requests and quotes. V2 adds users, favorites, sessions and notifications plus ownership and request lifecycle fields. Seed data is fictional and repeatable; the seed does not delete user-created rows.
 
 ## API
 
@@ -125,7 +146,7 @@ npm test
 
 The test command generates the client, applies migrations to `TEST_DATABASE_URL`, and runs Jest/Supertest integration tests. Tests require a database whose name ends in `_test`, refuse an occupied database, and remove only their own fixture rows. They do not reset the application database.
 
-Verified in development against real PostgreSQL 17.12: **32 integration tests passed, 0 failed**. Coverage includes persistence, real quote counts, category and combined filtering, exact budget values, validation errors, sorting, pagination, empty results, missing requests, aggregate statistics, payload limits, CORS, security headers, Swagger and rate limiting. Docker Compose execution remains unverified in the development environment.
+Verified in development against real PostgreSQL 17.12: **43 integration tests passed, 0 failed** (32 baseline API + 11 V2 relational foundation). Coverage includes persistence, real quote counts, category and combined filtering, exact budget values, validation errors, sorting, pagination, empty results, missing requests, aggregate statistics, payload limits, CORS, security headers, Swagger and rate limiting. Docker Compose execution remains unverified in the development environment.
 
 ### Browser tests
 
@@ -139,7 +160,7 @@ npm run test:browser
 
 The suite exercises real API calls and creates a fictional request. It does not reset data; use a freshly seeded sample database for repeatable fixture counts. Do not point it at a deployed or valuable database. Set `CAPTURE_SCREENSHOTS=1` to capture desktop and mobile screenshots during the run.
 
-**Verified browser results:** 6 passed, 0 failed on Chromium, against a fresh PostgreSQL 17.12 sample database and the optimized Next.js build. Coverage includes request details and focus restoration, combined filtering and layouts, invalid mobile inputs, creation and reload persistence, form reset, budget-range validation, pagination, error/retry and empty states, and horizontal overflow at 320, 375, 768, 1024, 1440 and 1920 pixels. Total: **38 automated tests passed** (32 integration + 6 browser). Formatting, lint, strict TypeScript and production builds passed. Cross-browser testing outside Chromium was not performed.
+**Baseline browser results (V1):** 6 passed, 0 failed on Chromium, against a fresh PostgreSQL 17.12 sample database and the optimized Next.js build. Coverage includes request details and focus restoration, combined filtering and layouts, invalid mobile inputs, creation and reload persistence, form reset, budget-range validation, pagination, error/retry and empty states, and horizontal overflow at 320, 375, 768, 1024, 1440 and 1920 pixels. Baseline total: **38 automated tests passed** (32 integration + 6 browser). The V2 branch has 43 backend tests; the next hosted CI run will also exercise the unchanged browser checks. Formatting, lint, strict TypeScript and production builds passed. Cross-browser testing outside Chromium was not performed.
 
 ## Quality gates and dependency security
 

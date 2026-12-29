@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import type { Category, City } from "@rfq/shared";
 
 type SampleRequest = {
@@ -115,31 +115,82 @@ const seedId = (prefix: string, index: number) =>
 
 const prisma = new PrismaClient();
 
+async function seedDemoUser(
+  tx: Prisma.TransactionClient,
+  id: string,
+  email: string,
+  displayName: string,
+) {
+  const user = await tx.user.upsert({
+    where: { id },
+    create: { id, email, displayName, isDemo: true },
+    update: {},
+    select: { id: true, email: true, isDemo: true },
+  });
+  // Never attach sample records to a real account on a seed-ID collision.
+  if (!user.isDemo || user.email !== email) {
+    throw new Error("Sample profile ID conflicts with an existing account");
+  }
+  return user.id;
+}
+
 async function seed() {
   let quoteIndex = 0;
   await prisma.$transaction(async (tx) => {
+    const ownerId = await seedDemoUser(
+      tx,
+      seedId("a", 1),
+      "buyer@example.invalid",
+      "Sample Buyer",
+    );
+    const providerIds: string[] = [];
+    const maxProviders = Math.max(
+      ...samples.map((sample) => sample.quotes.length),
+    );
+    for (let index = 1; index <= maxProviders; index++) {
+      providerIds.push(
+        await seedDemoUser(
+          tx,
+          seedId("b", index),
+          `provider-${index}@example.invalid`,
+          `Sample Provider ${index}`,
+        ),
+      );
+    }
     for (const [index, sample] of samples.entries()) {
       const id = seedId("0", index + 1);
       const createdAt = new Date(Date.UTC(2026, 11, 1 + index, 9));
       const { quotes, ...request } = sample;
       await tx.request.upsert({
         where: { id },
-        create: { id, ...request, createdAt },
+        create: { id, ...request, createdAt, ownerId },
         update: {},
+      });
+      // Backfill only deterministic sample IDs that have not acquired an owner.
+      await tx.request.updateMany({
+        where: { id, ownerId: null },
+        data: { ownerId },
       });
       for (const [providerIndex, amount] of quotes.entries()) {
         const quoteId = seedId("1", ++quoteIndex);
+        const providerId = providerIds[providerIndex];
+        if (!providerId) throw new Error("Missing sample provider");
         await tx.quote.upsert({
           where: { id: quoteId },
           create: {
             id: quoteId,
             requestId: id,
             providerName: `Sample Provider ${providerIndex + 1}`,
+            providerId,
             amount,
             deliveryDays: 7 + providerIndex * 3,
             createdAt,
           },
           update: {},
+        });
+        await tx.quote.updateMany({
+          where: { id: quoteId, requestId: id, providerId: null },
+          data: { providerId },
         });
       }
     }
