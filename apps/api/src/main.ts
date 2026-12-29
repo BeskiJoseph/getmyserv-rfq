@@ -1,14 +1,23 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { API_PREFIX } from "@rfq/shared";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
-import { getApiPort } from "./config/environment";
+import { configureApp } from "./app.setup";
+import { getEnvironment } from "./config/environment";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix(API_PREFIX);
+  const env = getEnvironment();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
+  configureApp(app, env);
   app.enableShutdownHooks();
-  await app.listen(getApiPort(), "0.0.0.0");
+  try {
+    await app.listen(env.API_PORT, "0.0.0.0");
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
 }
 
 void bootstrap().catch((error: unknown) => {
