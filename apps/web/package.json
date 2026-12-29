@@ -1,0 +1,25 @@
+{
+  "name": "@rfq/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@rfq/shared": "*",
+    "next": "16.5.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@tailwindcss/postcss": "4.1.17",
+    "tailwindcss": "4.1.17",
+    "eslint-config-next": "16.5.3"
+  }
+}

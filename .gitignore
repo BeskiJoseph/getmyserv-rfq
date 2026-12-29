@@ -155,3 +155,12 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# RFQ workspace
+.env
+.env.*
+!.env.example
+**/dist/
+**/.next/
+**/*.tsbuildinfo
+**/next-env.d.ts
